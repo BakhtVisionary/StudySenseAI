@@ -8,8 +8,6 @@
 # - Education-level aware explanations
 # - Downloadable summaries (Markdown and PDF)
 # Install required libraries (run in Google Colab cell)
-pip install -U sentence-transformers faiss-cpu streamlit groq PyMuPDF python-docx python-pptx pandas openpyxl fpdf tqdm
-
 
 import os
 import io
