@@ -3,8 +3,8 @@ title: StudySenseAI
 emoji: 👀
 colorFrom: gray
 colorTo: red
-sdk: gradio
-sdk_version: 5.49.1
+sdk: streamlit
+sdk_version: 1.24.1
 app_file: app.py
 pinned: false
 short_description: A personalized AI study assistant that reads your documents
