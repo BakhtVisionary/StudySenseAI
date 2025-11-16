@@ -1,0 +1,12 @@
+# requirements.txt (for Hugging Face Spaces)
+streamlit
+sentence-transformers
+faiss-cpu
+groq
+PyMuPDF
+python-docx
+python-pptx
+pandas
+openpyxl
+fpdf
+tqdm
