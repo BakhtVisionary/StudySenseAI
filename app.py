@@ -1,13 +1,3 @@
-# app.py
-# Streamlit RAG Study Assistant
-# Features:
-# - Upload PDFs, PPTX, DOCX, XLSX, TXT
-# - Chunking, embeddings with sentence-transformers (open-source)
-# - FAISS vector store for retrieval
-# - Groq LLM for chat completions using your provided pattern
-# - Education-level aware explanations
-# - Downloadable summaries (Markdown and PDF)
-# Install required libraries (run in Google Colab cell)
 
 import os
 import io
