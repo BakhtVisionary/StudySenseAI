@@ -9,28 +9,52 @@ import faiss
 import os
 
 # -----------------------------
-# Streamlit UI
+# Streamlit UI Setup
 # -----------------------------
-st.set_page_config(page_title="StudySense AI", page_icon="🧠", layout="wide")
-st.title("🧠 StudySense AI - Your AI Study Assistant")
+st.set_page_config(
+    page_title="StudySense AI",
+    page_icon="🧠",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Sidebar Styling
 st.markdown(
     """
-Upload your study documents and get an instant summary. You can then ask questions about the material.
-"""
+    <style>
+    .css-1d391kg {background: linear-gradient(135deg, #89f7fe, #66a6ff);}
+    .stButton>button {background-color: #ff758c; color: white; border-radius:10px; height:3em; font-size:16px;}
+    .stButton>button:hover {background-color:#ff6b81; color:white;}
+    .stTextInput>div>div>input {border-radius:10px; border: 2px solid #66a6ff; padding:8px;}
+    .stSelectbox>div>div>div {border-radius:10px; border:2px solid #66a6ff; padding:4px;}
+    .stFileUploader>div>div>label {color:#333; font-weight:bold;}
+    </style>
+    """, unsafe_allow_html=True
+)
+
+# Page Header
+st.title("🧠 StudySense AI")
+st.markdown(
+    """
+Upload your study documents and get instant, easy-to-understand summaries.  
+Then ask follow-up questions if needed!  
+<div style='color:#555; font-size:14px'>Perfect for students, coders, and curious minds.</div>
+""", unsafe_allow_html=True
 )
 
 # -----------------------------
 # User Inputs
 # -----------------------------
 uploaded_files = st.file_uploader(
-    "Upload your study documents (PDF, PPTX, DOCX, XLSX, TXT)",
+    "Upload your study documents",
     accept_multiple_files=True,
     type=['pdf', 'pptx', 'docx', 'xlsx', 'txt']
 )
 
 education_level = st.selectbox(
     "Select your education level",
-    ["Primary School", "Middle School", "Secondary School", "College / High School", "Undergraduate Level", "Graduate Level"]
+    ["Primary School", "Middle School", "Secondary School", "College / High School",
+     "Undergraduate Level", "Graduate Level"]
 )
 
 user_question = st.text_input("Ask a question about your study materials (optional):")
@@ -97,7 +121,6 @@ if combined_text:
     model = SentenceTransformer('all-MiniLM-L6-v2')
     embeddings = model.encode([combined_text])
     dimension = embeddings.shape[1]
-
     index = faiss.IndexFlatL2(dimension)
     index.add(embeddings)
 
@@ -124,16 +147,18 @@ Explain in a way suitable for the user's education level.
 # -----------------------------
 # Generate Summary Automatically
 # -----------------------------
-summary = ""
 if combined_text:
-    with st.spinner("Generating summary of your document..."):
+    with st.spinner("Generating summary..."):
         summary = ask_question(
             "Please generate a short, easy-to-understand summary of the uploaded material.",
             combined_text,
             education_level
         )
     st.markdown("### 📄 Document Summary")
-    st.write(summary)
+    st.markdown(
+        f"<div style='padding:15px; border:2px solid #66a6ff; border-radius:10px; background-color:#f0f8ff'>{summary}</div>",
+        unsafe_allow_html=True
+    )
 
 # -----------------------------
 # Optional User Question
@@ -141,5 +166,8 @@ if combined_text:
 if user_question and combined_text:
     with st.spinner("Generating AI answer..."):
         answer = ask_question(user_question, combined_text, education_level)
-    st.markdown("### 💡 AI Answer to Your Question")
-    st.write(answer)
+    st.markdown("### 💡 AI Answer")
+    st.markdown(
+        f"<div style='padding:15px; border:2px solid #ff758c; border-radius:10px; background-color:#fff0f5'>{answer}</div>",
+        unsafe_allow_html=True
+    )
