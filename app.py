@@ -14,39 +14,25 @@ import os
 st.set_page_config(
     page_title="StudySense AI",
     page_icon="🧠",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
 
-# Sidebar Styling
-st.markdown(
-    """
-    <style>
-    .css-1d391kg {background: linear-gradient(135deg, #89f7fe, #66a6ff);}
-    .stButton>button {background-color: #ff758c; color: white; border-radius:10px; height:3em; font-size:16px;}
-    .stButton>button:hover {background-color:#ff6b81; color:white;}
-    .stTextInput>div>div>input {border-radius:10px; border: 2px solid #66a6ff; padding:8px;}
-    .stSelectbox>div>div>div {border-radius:10px; border:2px solid #66a6ff; padding:4px;}
-    .stFileUploader>div>div>label {color:#333; font-weight:bold;}
-    </style>
-    """, unsafe_allow_html=True
-)
+# Increase max upload size if needed (MB)
+st.set_option('server.maxUploadSize', 300)
 
-# Page Header
 st.title("🧠 StudySense AI")
 st.markdown(
     """
-Upload your study documents and get instant, easy-to-understand summaries.  
-Then ask follow-up questions if needed!  
-<div style='color:#555; font-size:14px'>Perfect for students, coders, and curious minds.</div>
-""", unsafe_allow_html=True
+Upload your study documents and get easy-to-understand summaries per file.  
+Then ask questions about the combined material.
+"""
 )
 
 # -----------------------------
 # User Inputs
 # -----------------------------
 uploaded_files = st.file_uploader(
-    "Upload your study documents",
+    "Upload study documents",
     accept_multiple_files=True,
     type=['pdf', 'pptx', 'docx', 'xlsx', 'txt']
 )
@@ -106,25 +92,6 @@ def extract_text(file):
         return ""
 
 # -----------------------------
-# Process Uploaded Files
-# -----------------------------
-combined_text = ""
-if uploaded_files:
-    with st.spinner("Processing your documents..."):
-        documents = [extract_text(f) for f in uploaded_files]
-        combined_text = "\n".join(documents)
-
-# -----------------------------
-# Embedding & FAISS Setup
-# -----------------------------
-if combined_text:
-    model = SentenceTransformer('all-MiniLM-L6-v2')
-    embeddings = model.encode([combined_text])
-    dimension = embeddings.shape[1]
-    index = faiss.IndexFlatL2(dimension)
-    index.add(embeddings)
-
-# -----------------------------
 # GROQ API Setup
 # -----------------------------
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
@@ -145,29 +112,55 @@ Explain in a way suitable for the user's education level.
     return chat_completion.choices[0].message.content
 
 # -----------------------------
-# Generate Summary Automatically
+# Process Each File Individually
 # -----------------------------
-if combined_text:
-    with st.spinner("Generating summary..."):
-        summary = ask_question(
-            "Please generate a short, easy-to-understand summary of the uploaded material.",
-            combined_text,
-            education_level
+file_summaries = {}
+combined_summary_text = ""
+if uploaded_files:
+    with st.spinner("Processing files and generating summaries..."):
+        for file in uploaded_files:
+            text = extract_text(file)
+            if text.strip() == "":
+                summary = "⚠️ No extractable text in this file."
+            else:
+                summary = ask_question(
+                    "Please generate a short, easy-to-understand summary of this document.",
+                    text,
+                    education_level
+                )
+            file_summaries[file.name] = summary
+            combined_summary_text += summary + "\n\n"
+
+# -----------------------------
+# Display Individual File Summaries
+# -----------------------------
+if file_summaries:
+    st.markdown("### 📄 Individual File Summaries")
+    for fname, summ in file_summaries.items():
+        st.markdown(f"**{fname}**")
+        st.markdown(
+            f"<div style='padding:10px; border:1px solid #66a6ff; border-radius:8px; background-color:#f0f8ff'>{summ}</div>",
+            unsafe_allow_html=True
         )
-    st.markdown("### 📄 Document Summary")
+
+# -----------------------------
+# Display Combined Summary
+# -----------------------------
+if combined_summary_text.strip():
+    st.markdown("### 📝 Combined Summary")
     st.markdown(
-        f"<div style='padding:15px; border:2px solid #66a6ff; border-radius:10px; background-color:#f0f8ff'>{summary}</div>",
+        f"<div style='padding:10px; border:2px solid #ff758c; border-radius:10px; background-color:#fff0f5'>{combined_summary_text}</div>",
         unsafe_allow_html=True
     )
 
 # -----------------------------
-# Optional User Question
+# Optional User Question on Combined Summary
 # -----------------------------
-if user_question and combined_text:
+if user_question and combined_summary_text.strip():
     with st.spinner("Generating AI answer..."):
-        answer = ask_question(user_question, combined_text, education_level)
+        answer = ask_question(user_question, combined_summary_text, education_level)
     st.markdown("### 💡 AI Answer")
     st.markdown(
-        f"<div style='padding:15px; border:2px solid #ff758c; border-radius:10px; background-color:#fff0f5'>{answer}</div>",
+        f"<div style='padding:10px; border:2px solid #ff758c; border-radius:10px; background-color:#fff0f5'>{answer}</div>",
         unsafe_allow_html=True
     )
