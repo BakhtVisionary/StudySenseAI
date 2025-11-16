@@ -8,7 +8,6 @@ from fpdf import FPDF
 from groq import Groq
 from sentence_transformers import SentenceTransformer
 import faiss
-from tqdm import tqdm
 import os
 
 # -----------------------------
@@ -41,7 +40,7 @@ user_question = st.text_input("Ask a question about your study materials:")
 st.markdown("---")
 
 # -----------------------------
-# PDF / DOCX / PPTX / XLSX Parsing
+# File Extraction
 # -----------------------------
 def extract_text_from_pdf(file):
     text = ""
@@ -87,7 +86,8 @@ def extract_text(file):
 # -----------------------------
 # Load and process all files
 # -----------------------------
-if uploaded_files and user_question:
+combined_text = ""
+if uploaded_files:
     with st.spinner("Processing your documents..."):
         documents = [extract_text(f) for f in uploaded_files]
         combined_text = "\n".join(documents)
@@ -95,6 +95,7 @@ if uploaded_files and user_question:
 # -----------------------------
 # Embedding & FAISS Setup
 # -----------------------------
+if combined_text:
     model = SentenceTransformer('all-MiniLM-L6-v2')
     embeddings = model.encode([combined_text])
     dimension = embeddings.shape[1]
@@ -105,24 +106,30 @@ if uploaded_files and user_question:
 # -----------------------------
 # GROQ API
 # -----------------------------
-    client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
-    def ask_question(question):
-        chat_prompt = f"""
+def ask_question(question, context_text, education_level):
+    chat_prompt = f"""
 You are an AI Study Assistant.
 Education level: {education_level}
 Answer the question based on the uploaded documents:
 Question: {question}
-Context: {combined_text}
+Context: {context_text}
 Explain in a way suitable for the user's education level.
 """
-        chat_completion = client.chat.completions.create(
-            messages=[{"role": "user", "content": chat_prompt}],
-            model="llama-3.3-70b-versatile",
-        )
-        return chat_completion.choices[0].message.content
+    chat_completion = client.chat.completions.create(
+        messages=[{"role": "user", "content": chat_prompt}],
+        model="llama-3.3-70b-versatile",
+    )
+    return chat_completion.choices[0].message.content
 
-    answer = ask_question(user_question)
+# -----------------------------
+# Display AI Answer
+# -----------------------------
+answer = ""
+if user_question and combined_text:
+    with st.spinner("Generating AI answer..."):
+        answer = ask_question(user_question, combined_text, education_level)
     st.markdown("### 💡 AI Answer:")
     st.write(answer)
 
@@ -171,9 +178,12 @@ def text_to_pdf_bytes(title, text):
     return pdf_bytes
 
 # -----------------------------
-# Download Button
+# Generate Summary Section
 # -----------------------------
-    if st.button("📄 Generate & Download Summary PDF"):
+if answer:
+    st.markdown("---")
+    st.markdown("### 📄 Generate Summary PDF")
+    if st.button("📥 Download Summary PDF"):
         pdf_bytes = text_to_pdf_bytes("Study Summary", answer)
         st.download_button(
             "Download PDF",
